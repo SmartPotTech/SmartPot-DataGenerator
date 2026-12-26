@@ -42,19 +42,30 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - name: Checkout SmartPot-DataGenerator
+      - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          path: SmartPot-DataGenerator
 
-      - name: Checkout formal toolchain (.github)
-        uses: actions/checkout@v7
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Cache Kani verifier toolchain
+        id: kani-cache
+        uses: actions/cache@v4
         with:
-          repository: SmartPotTech/.github
-          path: .github
-          persist-credentials: false
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+          key: smartpot-kani-0.69.0-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install Kani verifier (if cache miss)
+        if: steps.kani-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked kani-verifier --version 0.69.0
+          cargo kani setup
 
       - name: Run Kani proofs
-        run: |
-          docker build -f .github/tools/formal/Dockerfile.kani -t smartpot-kani:ci .github/tools/formal
-          docker run --rm -v "${{ github.workspace }}/SmartPot-DataGenerator:/work" smartpot-kani:ci --output-format terse
+        run: cargo kani --output-format terse
