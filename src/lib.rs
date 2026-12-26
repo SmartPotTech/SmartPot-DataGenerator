@@ -10,3 +10,6 @@ pub mod pots;
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
+
+#[cfg(kani)]
+mod kani_proofs;
