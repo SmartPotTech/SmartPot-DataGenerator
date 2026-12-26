@@ -35,3 +35,26 @@ jobs:
 
       - name: Run test suite
         run: cargo test --all-targets
+
+  kani:
+    name: Kani Symbolic Proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout SmartPot-DataGenerator
+        uses: actions/checkout@v7
+        with:
+          path: SmartPot-DataGenerator
+
+      - name: Checkout formal toolchain (.github)
+        uses: actions/checkout@v7
+        with:
+          repository: SmartPotTech/.github
+          path: .github
+          persist-credentials: false
+
+      - name: Run Kani proofs
+        run: |
+          docker build -f .github/tools/formal/Dockerfile.kani -t smartpot-kani:ci .github/tools/formal
+          docker run --rm -v "${{ github.workspace }}/SmartPot-DataGenerator:/work" smartpot-kani:ci --output-format terse
